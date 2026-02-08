@@ -1,6 +1,30 @@
 # SandBox_DB Trash Object
 
+# Данные volume контейнеров (не коммитить)
+services/volume/airflow/logs/*
+!services/volume/airflow/logs/.gitkeep
+services/volume/airflow/plugins/*
+!services/volume/airflow/plugins/.gitkeep
+services/volume/airflow/config/*
+!services/volume/airflow/config/.gitkeep
 
+services/volume/clickhouse/*
+!services/volume/clickhouse/.gitkeep
+
+services/volume/minio/*
+!services/volume/minio/.gitkeep
+
+services/volume/postgres/*
+!services/volume/postgres/.gitkeep
+
+services/volume/grafana/*
+!services/volume/grafana/.gitkeep
+
+services/volume/jupiterhub/*
+!services/volume/jupiterhub/.gitkeep
+!services/volume/jupiterhub/*.ipynb
+
+services/volume/superset/sqllab/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

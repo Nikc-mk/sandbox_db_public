@@ -213,19 +213,17 @@ services:
         ipv4_address: 10.19.88.103
 
   zookeeper:
-    image: 'bitnami/zookeeper:3.9.3'
+    image: zookeeper:latest
     container_name: zookeeper
     hostname: zookeeper
     ports:
       - "2181:2181"
-    environment:
-      - ALLOW_ANONYMOUS_LOGIN=yes
     networks:
       golos_tech:
         ipv4_address: 10.19.88.105
 
   kafka:
-    image: 'bitnami/kafka:3.9.0'
+    image: 'soldevelo/kafka:latest'
     container_name: kafka
     restart: always
     hostname: kafka
@@ -311,6 +309,8 @@ x-airflow-common:
     AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow:airflow@postgres/airflow
     AIRFLOW__CELERY__BROKER_URL: redis://:@redis:6379/0
     AIRFLOW__CORE__FERNET_KEY: ''
+    # Один и тот же secret_key на всех компонентах — иначе 403 при просмотре логов с воркера
+    AIRFLOW__WEBSERVER__SECRET_KEY: 'sandbox-airflow-webserver-secret-key-change-in-prod'
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
     AIRFLOW__CORE__LOAD_EXAMPLES: 'true'
     AIRFLOW__API__AUTH_BACKENDS: 'airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session'
@@ -331,6 +331,7 @@ x-airflow-common:
     - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/logs:/opt/airflow/logs
     - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/config:/opt/airflow/config
     - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/plugins:/opt/airflow/plugins
+    - ./services/datasets:/datasets
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on:
     &airflow-common-depends-on
