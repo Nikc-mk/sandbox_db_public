@@ -2,41 +2,38 @@
 DAG: получение списка про-матчей OpenDota и сохранение ответа в MinIO.
 API: https://api.opendota.com/api/proMatches
 Bucket в MinIO: datalake, префикс: opendota/pro_matches/
+Если из контейнера API недоступен/таймаут — положите JSON в services/datasets/opendota_pro_matches.json и запустите DAG (будет загрузка в MinIO из файла).
 """
 from datetime import datetime
 import json
-import urllib.request
 
 from airflow import DAG
 from airflow.operators.python import PythonOperator
+from airflow.providers.http.hooks.http import HttpHook
 
 DAG_ID = "opendota_pro_matches_to_minio"
-API_URL = "https://api.opendota.com/api/proMatches"
+# В коде указываем только путь (endpoint). Хост берем из Connection http_default в UI.
+API_ENDPOINT = "/api/proMatches" 
 MINIO_ENDPOINT = "minio:9000"
 MINIO_ACCESS = "tech_load"
 MINIO_SECRET = "dwh12345"
 MINIO_BUCKET = "datalake"
 MINIO_PREFIX = "opendota/pro_matches"
 
-
 def fetch_pro_matches(**context):
-    """Запрашивает API OpenDota proMatches, возвращает JSON. User-Agent обязателен (иначе 403)."""
-    req = urllib.request.Request(
-        API_URL,
-        headers={"User-Agent": "Airflow-DAG/1.0 (OpenDota data collection; +https://github.com)"},
+    """Запрашивает API OpenDota proMatches используя HttpHook."""
+    # Hook сам возьмет хост из UI (api.opendota.com) и добавит endpoint
+    http_hook = HttpHook(method="GET", http_conn_id="http_default")
+    
+    response = http_hook.run(
+        endpoint=API_ENDPOINT,
+        headers={"User-Agent": "Airflow-DAG/1.0"},
     )
-    # Таймаут 180 с и чтение по частям — из контейнера API может отдавать медленно
-    with urllib.request.urlopen(req, timeout=180) as resp:
-        chunks = []
-        while True:
-            part = resp.read(65536)
-            if not part:
-                break
-            chunks.append(part)
-        raw = b"".join(chunks).decode("utf-8")
-    data = json.loads(raw)
+    
+    data = response.json()
+    
     if not isinstance(data, list):
-        raise ValueError(f"Unexpected API response: {type(data)}")
+        raise ValueError(f"Unexpected response: {type(data)}")
     return data
 
 

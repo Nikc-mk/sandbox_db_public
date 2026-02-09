@@ -1,0 +1,43 @@
+# Сборки и зависимости
+node_modules/
+dist/
+build/
+out/
+.next/
+.nuxt/
+bin/
+obj/
+
+# Окружения и секреты
+.env
+.env.*
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+
+# Логи и временные файлы
+*.log
+logs/
+.tmp/
+.temp/
+tmp/
+temp/
+
+# Системные папки и IDE
+.git/
+.svn/
+.idea/
+.vscode/
+*.swp
+*.DS_Store
+
+# Тяжелые медиа и документация
+*.mp4
+*.pdf
+*.zip
+*.tar.gz
+*.exe
+site/
+_site/
