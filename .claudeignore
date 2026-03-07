@@ -1,0 +1,88 @@
+# .claudeignore — Sandbox DB
+# Файлы и директории, которые Claude Code не должен читать/индексировать
+
+# Git
+.git/
+
+# Данные контейнеров (volume данные — большие, не нужны для редактирования кода)
+services/volume/airflow/logs/
+services/volume/airflow/config/
+services/volume/clickhouse/
+services/volume/minio/
+services/volume/postgres/
+services/volume/grafana/
+services/volume/superset/sqllab/
+
+# Бинарные и медиа-файлы
+data/logo.png
+data/logo2.png
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.ico
+*.svg
+*.pdf
+*.zip
+*.tar.gz
+*.tar
+*.gz
+*.exe
+*.bin
+*.so
+*.dll
+
+# Python кэш
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.py[cod]
+.Python
+
+# Виртуальные окружения
+.venv/
+venv/
+env/
+ENV/
+.env
+.env.*
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Тесты и покрытие
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.tox/
+.nox/
+
+# Логи
+*.log
+logs/
+
+# IDE и системные файлы
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Временные файлы
+*.tmp
+*.temp
+.tmp/
+.temp/
+tmp/
+temp/
+
+# Node (если появится)
+node_modules/
+dist/
+build/
+
+# Drawio схемы (бинарный XML, не нужен для анализа кода)
+*.drawio

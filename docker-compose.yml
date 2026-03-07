@@ -41,6 +41,57 @@
 
 
 
+# Общие настройки для airflow для инициализации
+x-airflow-common:
+  &airflow-common
+  # In order to add custom dependencies or upgrade provider packages you can use your extended image.
+  # Comment the image line, place your Dockerfile in the directory where you placed the docker-compose.yaml
+  # and uncomment the "build" line below, Then run `docker-compose build` to build the images.
+  image: ${AIRFLOW_IMAGE_NAME:-apache/airflow:2.10.5}
+  # build: .
+  environment:
+    &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow:airflow@postgres/airflow
+    AIRFLOW__CELERY__BROKER_URL: redis://:@redis:6379/0
+    AIRFLOW__CORE__FERNET_KEY: ''
+    # Один и тот же secret_key на всех компонентах — иначе 403 при просмотре логов с воркера
+    AIRFLOW__WEBSERVER__SECRET_KEY: 'sandbox-airflow-webserver-secret-key-change-in-prod'
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'true'
+    AIRFLOW__API__AUTH_BACKENDS: 'airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session'
+    # yamllint disable rule:line-length
+    # Use simple http server on scheduler for health checks
+    # See https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/logging-monitoring/check-health.html#scheduler-health-check-server
+    # yamllint enable rule:line-length
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
+    # Connections — создаются автоматически при старте, без настройки через UI
+    AIRFLOW_CONN_HTTP_DEFAULT: '{"conn_type": "http", "host": "api.opendota.com", "schema": "https"}'
+    AIRFLOW_CONN_POSTGRES_DWH: '{"conn_type": "postgres", "host": "10.19.88.101", "login": "tech_load", "password": "dwh88", "schema": "dwh", "port": 5432}'
+    AIRFLOW_CONN_MINIO_DEFAULT: '{"conn_type": "generic", "host": "10.19.88.102", "login": "tech_load", "password": "dwh12345", "port": 9000}'
+    # WARNING: Use _PIP_ADDITIONAL_REQUIREMENTS option ONLY for a quick checks
+    # for other purpose (development, test and especially production usage) build/extend Airflow image.
+    _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-}
+    # The following line can be used to set a custom config file, stored in the local config folder
+    # If you want to use it, outcomment it and replace airflow.cfg with the name of your config file
+    # AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
+    AIRFLOW_UID: '"${AIRFLOW_UID:-50000}:0"'
+  volumes:
+    - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/dags:/opt/airflow/dags
+    - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/logs:/opt/airflow/logs
+    - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/config:/opt/airflow/config
+    - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/plugins:/opt/airflow/plugins
+    - ./services/datasets:/datasets
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on:
+    &airflow-common-depends-on
+    redis:
+      condition: service_healthy
+    postgres:
+      condition: service_healthy
+
+
 services:
   postgres_dwh:
     image: postgres:17.0-alpine
@@ -293,54 +344,7 @@ services:
       golos_tech:
         ipv4_address: 10.19.88.110
 
----
-# Общие настройки для airflow для инициализации
-x-airflow-common:
-  &airflow-common
-  # In order to add custom dependencies or upgrade provider packages you can use your extended image.
-  # Comment the image line, place your Dockerfile in the directory where you placed the docker-compose.yaml
-  # and uncomment the "build" line below, Then run `docker-compose build` to build the images.
-  image: ${AIRFLOW_IMAGE_NAME:-apache/airflow:2.10.5}
-  # build: .
-  environment:
-    &airflow-common-env
-    AIRFLOW__CORE__EXECUTOR: CeleryExecutor
-    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
-    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow:airflow@postgres/airflow
-    AIRFLOW__CELERY__BROKER_URL: redis://:@redis:6379/0
-    AIRFLOW__CORE__FERNET_KEY: ''
-    # Один и тот же secret_key на всех компонентах — иначе 403 при просмотре логов с воркера
-    AIRFLOW__WEBSERVER__SECRET_KEY: 'sandbox-airflow-webserver-secret-key-change-in-prod'
-    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
-    AIRFLOW__CORE__LOAD_EXAMPLES: 'true'
-    AIRFLOW__API__AUTH_BACKENDS: 'airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session'
-    # yamllint disable rule:line-length
-    # Use simple http server on scheduler for health checks
-    # See https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/logging-monitoring/check-health.html#scheduler-health-check-server
-    # yamllint enable rule:line-length
-    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
-    # WARNING: Use _PIP_ADDITIONAL_REQUIREMENTS option ONLY for a quick checks
-    # for other purpose (development, test and especially production usage) build/extend Airflow image.
-    _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-}
-    # The following line can be used to set a custom config file, stored in the local config folder
-    # If you want to use it, outcomment it and replace airflow.cfg with the name of your config file
-    # AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
-    AIRFLOW_UID: '"${AIRFLOW_UID:-50000}:0"'
-  volumes:
-    - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/dags:/opt/airflow/dags
-    - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/logs:/opt/airflow/logs
-    - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/config:/opt/airflow/config
-    - ${AIRFLOW_PROJ_DIR:-./services/volume/airflow}/plugins:/opt/airflow/plugins
-    - ./services/datasets:/datasets
-  user: "${AIRFLOW_UID:-50000}:0"
-  depends_on:
-    &airflow-common-depends-on
-    redis:
-      condition: service_healthy
-    postgres:
-      condition: service_healthy
 
-services:
   postgres:
     image: postgres:13
     container_name: airflow_metadata_pg

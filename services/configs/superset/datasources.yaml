@@ -1,0 +1,8 @@
+databases:
+  - database_name: PostgreSQL DWH
+    sqlalchemy_uri: postgresql+psycopg2://tech_load:dwh88@10.19.88.101:5432/dwh
+    expose_in_sqllab: true
+    allow_run_async: true
+    allow_ctas: true
+    allow_cvas: true
+    allow_file_upload: true
